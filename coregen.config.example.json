@@ -1,0 +1,98 @@
+{
+  "$schema": "./coregen.config.schema.json",
+  "projectName": "my-api-project",
+  "version": "1.0.0",
+  "paths": {
+    "projectRoot": ".",
+    "openApiDir": "./openapi",
+    "bundledDir": "./openapi/.bundled",
+    "outputBaseDir": "./src",
+    "handlerOutputDir": "./src/handlers",
+    "repositoryOutputDir": "./src/repositories",
+    "schemaOutputDir": "./src/schemas",
+    "typesOutputDir": "./src/types",
+    "validatorOutputDir": "./src/validators",
+    "converterOutputDir": "./src/converters"
+  },
+  "domains": [
+    {
+      "name": "users",
+      "enabled": true,
+      "specPath": "./openapi/users.yaml",
+      "bundledPath": "./openapi/.bundled/users.json",
+      "outputDir": "./src/users",
+      "generators": {
+        "handler": true,
+        "repository": true,
+        "schema": true,
+        "types": true,
+        "validator": true,
+        "converter": true
+      }
+    },
+    {
+      "name": "products",
+      "enabled": true
+    }
+  ],
+  "generators": {
+    "handler": {
+      "enabled": true,
+      "includeJsDocs": true,
+      "namespaceExports": false,
+      "outputSubdir": "handlers"
+    },
+    "repository": {
+      "enabled": true,
+      "validateEntityTypes": true,
+      "outputSubdir": "repositories"
+    },
+    "schema": {
+      "enabled": true,
+      "includeValidation": true,
+      "outputSubdir": "schemas"
+    },
+    "types": {
+      "enabled": true,
+      "filterSharedTypes": true,
+      "outputSubdir": "types"
+    },
+    "validator": {
+      "enabled": true,
+      "outputSubdir": "validators"
+    },
+    "converter": {
+      "enabled": true,
+      "outputSubdir": "converters"
+    }
+  },
+  "pipeline": {
+    "clean": false,
+    "validate": true,
+    "skipBuild": false,
+    "parallel": false,
+    "failFast": true,
+    "buildCommand": "npm run build",
+    "buildPackages": []
+  },
+  "externalTools": {
+    "bundler": {
+      "command": "npx redocly bundle",
+      "enabled": true
+    },
+    "typeGenerator": {
+      "command": "npx openapi-typescript",
+      "enabled": true
+    },
+    "validatorGenerator": {
+      "command": "npx openapi-zod-client",
+      "enabled": true
+    }
+  },
+  "logLevel": "info",
+  "verbose": false,
+  "git": {
+    "autoCommit": false,
+    "commitMessage": "chore: regenerate code from OpenAPI"
+  }
+}
