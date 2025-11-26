@@ -9,9 +9,7 @@ import { runPipeline, PipelineOptions } from "../../pipeline/index.js";
 /**
  * All available domains
  */
-const ALL_DOMAINS = [
-  "users",
-];
+const ALL_DOMAINS = ["users"];
 
 export const pipelineCommand = new Command("pipeline")
   .description("Run full code generation pipeline")
