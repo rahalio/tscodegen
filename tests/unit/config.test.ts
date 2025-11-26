@@ -1,5 +1,4 @@
 import { describe, it, expect, beforeEach } from "@jest/globals";
-import { loadConfig } from "../../src/core/config";
 import { join } from "path";
 
 describe("Config Loading", () => {

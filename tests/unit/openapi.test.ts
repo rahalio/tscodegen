@@ -1,5 +1,4 @@
 import { describe, it, expect } from "@jest/globals";
-import { readOpenAPISpec } from "../../src/utils/openapi";
 import { join } from "path";
 
 describe("OpenAPI Spec Parsing", () => {
