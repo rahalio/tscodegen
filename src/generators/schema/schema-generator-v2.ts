@@ -177,7 +177,9 @@ export class SchemaGenerator extends Generator {
   ): Promise<string[]> {
     const files: string[] = [];
 
-    const resourcePath = path.join(schemaDir, resource);
+    // Use kebab-case for directory names (per API standard)
+    const resourceKebab = kebabCase(resource);
+    const resourcePath = path.join(schemaDir, resourceKebab);
     const dtoPath = path.join(resourcePath, "dto");
     const entityPath = path.join(resourcePath, "entity");
 

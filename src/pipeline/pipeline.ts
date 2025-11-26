@@ -171,7 +171,12 @@ export class Pipeline {
       await this.generateValidators(domainName);
     });
 
-    // Step 3: Generate Types
+    // Step 2.5: Generate OpenAPI Types (raw types from spec)
+    await this.runStep("openapi-types", domainName, async () => {
+      await this.generateOpenAPITypes(domainName);
+    });
+
+    // Step 3: Generate Types (domain-specific types)
     await this.runStep("types", domainName, async () => {
       await this.generateTypes(domainName);
     });
@@ -291,6 +296,48 @@ export class Pipeline {
     }
 
     await generator.generate(context);
+  }
+
+  /**
+   * Step 2.5: Generate OpenAPI TypeScript Types (openapi-typescript)
+   * These are the raw types from the OpenAPI spec, before domain-specific processing
+   */
+  private async generateOpenAPITypes(domain: string): Promise<void> {
+    const bundledPath = path.join(
+      this.config.paths.bundledDir,
+      `${domain}.json`
+    );
+    const outputPath = path.join(
+      this.config.paths.coreOutputDir,
+      "shared",
+      "types",
+      "generated-types",
+      `${domain}.types.ts`
+    );
+
+    // Ensure output directory exists
+    const outputDir = path.dirname(outputPath);
+    try {
+      await execAsync(`mkdir -p "${outputDir}"`, {
+        cwd: this.config.paths.projectRoot,
+      });
+    } catch (error) {
+      throw new Error(`Failed to create output directory: ${error}`);
+    }
+
+    // Run openapi-typescript
+    const cmd = `npx openapi-typescript "${bundledPath}" -o "${outputPath}"`;
+
+    try {
+      await execAsync(cmd, { cwd: this.config.paths.projectRoot });
+    } catch (error) {
+      throw new Error(`Failed to generate OpenAPI types: ${error}`);
+    }
+
+    // Verify file was created
+    if (!(await fileExists(outputPath))) {
+      throw new Error(`OpenAPI types file not created: ${outputPath}`);
+    }
   }
 
   /**

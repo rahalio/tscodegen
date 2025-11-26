@@ -13,12 +13,15 @@ export function buildExtendsClause(
   actions: ActionOperation[],
   types: RepositoryTypes
 ): string {
-  const hasCrudOps = crud.hasCreate || crud.hasUpdate || crud.hasDelete;
+  // Only extend CrudRepository if we have ALL CRUD operations (Create, Update, Delete)
+  const hasFullCrud = crud.hasCreate && crud.hasUpdate && crud.hasDelete;
 
-  if (hasCrudOps) {
+  if (hasFullCrud) {
     return `CrudRepository<${types.entity}, ${types.createType}, ${types.updateType}, string, ${types.listParamsType}>`;
   } else if (crud.hasList || crud.hasGet) {
-    return `ReadRepository<${types.entity}, string, ${types.listParamsType}>`;
+    // Just read operations - use ReadRepository
+    const listParam = crud.hasList ? types.listParamsType : "PaginationParams";
+    return `ReadRepository<${types.entity}, string, ${listParam}>`;
   } else if (actions.length > 0) {
     return `ActionRepository<string>`;
   } else {
@@ -35,18 +38,74 @@ export function buildTypeImports(
 ): string {
   const typeImports = new Set([types.entity]);
 
-  if (crud.hasCreate || crud.hasUpdate) {
+  // Only import createType if it's not 'never' and not 'Record<string, never>'
+  if (crud.hasCreate && types.createType !== "never" && types.createType !== "Record<string, never>") {
     typeImports.add(types.createType);
+  }
+
+  // Only import updateType if it's not 'never' and not 'Record<string, never>'
+  if (crud.hasUpdate && types.updateType !== "never" && types.updateType !== "Record<string, never>") {
     typeImports.add(types.updateType);
   }
 
-  if (crud.hasList) {
+  // Only import listParamsType if it's not 'Record<string, never>' and has List operation
+  if (
+    crud.hasList &&
+    types.listParamsType !== "Record<string, never>" &&
+    types.listParamsType !== "PaginationParams"
+  ) {
     typeImports.add(types.listParamsType);
   }
 
   return Array.from(typeImports)
     .map((t) => `  ${t}`)
     .join(",\n");
+}
+
+/**
+ * Build create method if needed (when not extending CrudRepository)
+ */
+export function buildCreateMethod(
+  crud: CrudOperations,
+  entity: string,
+  types: RepositoryTypes
+): string {
+  // Only add explicit create method if we have Create but not extending CrudRepository
+  const hasFullCrud = crud.hasCreate && crud.hasUpdate && crud.hasDelete;
+  if (!crud.hasCreate || hasFullCrud) return "";
+
+  return `  /** Create ${entity} */
+  create(orgId: string, data: ${types.createType}): Promise<${entity}>;`;
+}
+
+/**
+ * Build update method if needed (when not extending CrudRepository)
+ */
+export function buildUpdateMethod(
+  crud: CrudOperations,
+  entity: string,
+  types: RepositoryTypes
+): string {
+  // Only add explicit update method if we have Update but not extending CrudRepository
+  const hasFullCrud = crud.hasCreate && crud.hasUpdate && crud.hasDelete;
+  if (!crud.hasUpdate || hasFullCrud) return "";
+
+  // Generate correct signature based on whether UPDATE has an ID parameter
+  if (crud.hasUpdateWithId && crud.hasUpdateWithoutId) {
+    // Both variants - add both methods
+    return `  /** Update ${entity} (with ID) */
+  update(orgId: string, id: string, data: ${types.updateType}): Promise<${entity}>;
+  /** Update ${entity} (without ID - action) */
+  updateWithoutId(orgId: string, data: ${types.updateType}): Promise<${entity}>;`;
+  } else if (crud.hasUpdateWithoutId) {
+    // UPDATE without ID only (action-like endpoint)
+    return `  /** Update ${entity} */
+  update(orgId: string, data: ${types.updateType}): Promise<${entity}>;`;
+  } else {
+    // UPDATE with ID (standard)
+    return `  /** Update ${entity} */
+  update(orgId: string, id: string, data: ${types.updateType}): Promise<${entity}>;`;
+  }
 }
 
 /**
@@ -86,10 +145,14 @@ export function buildActionMethods(
 export function buildRepositoryInterface(
   repoName: string,
   extendsClause: string,
+  createMethod: string,
+  updateMethod: string,
   deleteMethod: string,
   actionMethods: string
 ): string {
-  const methods = [deleteMethod, actionMethods].filter(Boolean).join("\n\n");
+  const methods = [createMethod, updateMethod, deleteMethod, actionMethods]
+    .filter(Boolean)
+    .join("\n\n");
 
   return `/**
  * ${repoName} Interface

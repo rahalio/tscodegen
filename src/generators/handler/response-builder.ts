@@ -5,6 +5,50 @@
 import { camelCase } from "../../utils/string.js";
 
 /**
+ * Convert domain name to domain-specific transaction ID function name
+ * Format: <domainPrefix>TransactionId() (e.g., blTransactionId, trTransactionId)
+ * Example: "blockchain" -> "blTransactionId", "treasury" -> "trTransactionId"
+ */
+function getDomainTransactionIdFunctionName(domainName: string): string {
+  // Map domain name to its 2-letter prefix
+  const domainPrefixMap: Record<string, string> = {
+    auth: "au",
+    blockchain: "bl",
+    "business-intelligence": "bi",
+    compliance: "co",
+    custodian: "cu",
+    "e-documents": "ed",
+    escrow: "es",
+    events: "ev",
+    exchange: "ex",
+    "fees-billing": "fb",
+    "fiat-banking": "fi",
+    gateway: "gw",
+    governance: "go",
+    identity: "id",
+    "market-oracles": "mo",
+    marketplace: "mp",
+    notifications: "no",
+    observability: "ob",
+    "pricing-refdata": "pr",
+    "primary-market": "pm",
+    "risk-limits": "rl",
+    sandbox: "sb",
+    settlements: "se",
+    "tenancy-trust": "tt",
+    "transfer-agent": "ta",
+    treasury: "tr",
+  };
+
+  const prefix = domainPrefixMap[domainName.toLowerCase()];
+  if (!prefix) {
+    throw new Error(`Unknown domain: ${domainName}`);
+  }
+
+  return `${prefix}TransactionId`;
+}
+
+/**
  * Build response envelope for DELETE operations
  */
 export function buildDeleteResponse(): string {
@@ -15,23 +59,32 @@ export function buildDeleteResponse(): string {
 /**
  * Build response envelope for LIST operations
  */
-export function buildListResponse(domainPrefix: string): string {
+export function buildListResponse(
+  domainName: string,
+  hasInputParam?: boolean
+): string {
+  // Use validated limit if input param exists, otherwise use default
+  const limitExpression = hasInputParam
+    ? "(validated as any)?.limit ?? 50"
+    : "50";
+
+  const transactionIdFunction = getDomainTransactionIdFunctionName(domainName);
+
   return `  // 3. Repository result → response envelope
-  const response = {
+  return {
     data: {
       items: result.items,
     },
     meta: {
-      correlationId: generateIdPrefix("${domainPrefix}"),
+      correlationId: ${transactionIdFunction}(),
       timestamp: new Date().toISOString(),
       pagination: {
         nextCursor: result.nextCursor ?? null,
         prevCursor: result.prevCursor ?? null,
-        limit: (validated as any)?.limit ?? 50,
+        limit: ${limitExpression},
       },
     },
-  } satisfies ResponseType;
-  return response;`;
+  };`;
 }
 
 /**
@@ -39,19 +92,21 @@ export function buildListResponse(domainPrefix: string): string {
  */
 export function buildSingleItemResponse(
   resource: string,
-  domainPrefix: string
+  domainName: string,
+  isArrayResponse: boolean = false
 ): string {
   const resourceVar = camelCase(resource);
+  const dataExpression = isArrayResponse ? `[${resourceVar}]` : resourceVar;
+  const transactionIdFunction = getDomainTransactionIdFunctionName(domainName);
 
   return `  // 3. Repository result → response envelope
-  const response = {
-    data: ${resourceVar},
+  return {
+    data: ${dataExpression},
     meta: {
-      correlationId: generateIdPrefix("${domainPrefix}"),
+      correlationId: ${transactionIdFunction}(),
       timestamp: new Date().toISOString(),
     },
-  } satisfies ResponseType;
-  return response;`;
+  };`;
 }
 
 /**
@@ -60,17 +115,20 @@ export function buildSingleItemResponse(
 export function buildResponseEnvelope(
   verb: string,
   resource: string,
-  domainPrefix: string
+  domainName: string,
+  hasInputParam?: boolean,
+  isArrayResponse?: boolean,
+  isNoContent?: boolean
 ): string {
   const verbLower = verb.toLowerCase();
 
-  if (verbLower === "delete") {
+  if (verbLower === "delete" || isNoContent) {
     return buildDeleteResponse();
   }
 
   if (verbLower === "list") {
-    return buildListResponse(domainPrefix);
+    return buildListResponse(domainName, hasInputParam);
   }
 
-  return buildSingleItemResponse(resource, domainPrefix);
+  return buildSingleItemResponse(resource, domainName, isArrayResponse);
 }

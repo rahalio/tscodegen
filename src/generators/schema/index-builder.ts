@@ -7,6 +7,7 @@ import { writeFile } from "../../utils/file.js";
 import type { OperationInfo } from "./operation-introspector.js";
 import type { ResourceGroup } from "./resource-grouper.js";
 import { generateDtoFilename } from "./dto-builder.js";
+import { kebabCase } from "../../utils/string.js";
 
 /**
  * Generate resource index file
@@ -50,7 +51,11 @@ export async function generateDomainIndex(
 ): Promise<string> {
   const exports = Object.keys(resourceGroups)
     .sort()
-    .map((resource) => `export * from "./${resource}";`)
+    .map((resource) => {
+      // Convert resource name to kebab-case to match directory structure
+      const dirName = kebabCase(resource);
+      return `export * from "./${dirName}";`;
+    })
     .join("\n");
 
   const content = `// Auto-generated domain barrel export\n${exports}\n`;

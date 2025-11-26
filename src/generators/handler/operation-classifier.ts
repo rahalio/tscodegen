@@ -28,12 +28,36 @@ export function isActionOperation(verb: string): boolean {
 /**
  * Check if UPDATE operation has no entity ID parameter
  */
-export function isUpdateWithoutId(verb: string, operation: any): boolean {
+export function isUpdateWithoutId(
+  verb: string,
+  operation: any,
+  pathParams?: any[]
+): boolean {
   if (verb.toLowerCase() !== "update") {
     return false;
   }
 
-  const hasEntityId = operation.parameters?.some(
+  // Merge path-level and operation-level parameters
+  // Filter out $ref objects - only check resolved parameters with 'name' property
+  const opParams = operation.parameters || [];
+  const resolvedPathParams = pathParams
+    ? pathParams.filter((p: any) => p.name && !p.$ref)
+    : [];
+  const allParams = [...resolvedPathParams, ...opParams];
+
+  // DEBUG: Log for updateApiKey
+  if (operation.operationId === "updateApiKey") {
+    console.log("[DEBUG] updateApiKey check:");
+    console.log("  pathParams:", JSON.stringify(pathParams, null, 2));
+    console.log(
+      "  resolvedPathParams:",
+      JSON.stringify(resolvedPathParams, null, 2)
+    );
+    console.log("  opParams:", JSON.stringify(opParams, null, 2));
+    console.log("  allParams:", JSON.stringify(allParams, null, 2));
+  }
+
+  const hasEntityId = allParams.some(
     (p: any) =>
       p.in === "path" &&
       p.name.toLowerCase().endsWith("id") &&

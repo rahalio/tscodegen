@@ -3,13 +3,18 @@
  */
 
 import type { OpenAPISpec, Schema } from "../../core/context.js";
-import { pascalCase, kebabCase } from "../../utils/string.js";
+import {
+  pascalCase,
+  kebabCase,
+  pluralizeResourceName,
+} from "../../utils/string.js";
 import { generateSchemaCode } from "./schema-code-generator.js";
 import type { OperationInfo, ParamInfo } from "./operation-introspector.js";
 import { singularizeResource } from "./operation-introspector.js";
 
 /**
  * Generate DTO filename
+ * For LIST operations, uses plural resource name; for others uses singular
  */
 export function generateDtoFilename(
   verb: string,
@@ -17,7 +22,11 @@ export function generateDtoFilename(
   operationId: string
 ): string {
   const verbKebab = kebabCase(verb);
-  const resourceKebab = kebabCase(resource);
+  // For LIST operations, use pluralized resource name
+  // Otherwise use singular (already singularized in caller)
+  const resourceToUse =
+    verb.toLowerCase() === "list" ? pluralizeResourceName(resource) : resource;
+  const resourceKebab = kebabCase(resourceToUse);
   const verbLower = verb.toLowerCase().replace(/-/g, "");
   const resourceLower = resource.toLowerCase();
   const opLower = operationId.toLowerCase();

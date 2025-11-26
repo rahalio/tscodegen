@@ -3,7 +3,7 @@
  */
 
 import { InterfaceDeclaration } from "ts-morph";
-import { pascalCase } from "../../utils/string.js";
+import { pascalCase, pluralize } from "../../utils/string.js";
 import { skipSchema } from "./schema-extractor.js";
 import type { CrudResource } from "./resource-detector.js";
 import { detectResponseCode } from "./response-detector.js";
@@ -68,6 +68,125 @@ export function buildDomainTypesSource(
       `export type ${schemaName} = components["schemas"]["${schemaName}"];`
     );
     exportedTypes.add(schemaName);
+  }
+
+  // Export operation input/request types
+  lines.push(
+    "",
+    "// ============================================================================",
+    "// Operation Input Types (Request Bodies)",
+    "// ============================================================================",
+    "// These types represent the input data for create/update operations",
+    ""
+  );
+
+  /**
+   * Check if an operation has a requestBody with application/json content
+   */
+  const hasRequestBody = (operationId: string): boolean => {
+    try {
+      const opProp = operationsIface.getProperty(operationId);
+      if (!opProp) return false;
+
+      const typeNode = opProp.getTypeNode();
+      if (!typeNode) return false;
+
+      const typeText = typeNode.getText();
+      
+      // Exclude operations where requestBody is never
+      if (typeText.includes("requestBody?: never") || typeText.includes("requestBody: never")) {
+        return false;
+      }
+      
+      // Check if the operation type includes requestBody with application/json or multipart/form-data
+      return (
+        typeText.includes("requestBody") &&
+        (typeText.includes('"application/json"') ||
+          typeText.includes("'application/json'") ||
+          typeText.includes('"multipart/form-data"') ||
+          typeText.includes("'multipart/form-data'"))
+      );
+    } catch {
+      return false;
+    }
+  };
+
+  const inputTypes = new Set<string>();
+  for (const resource of resources) {
+    // Create input type
+    if (resource.ops.create) {
+      const inputTypeName = `Create${pascalCase(resource.name)}Input`;
+      if (!inputTypes.has(inputTypeName) && hasRequestBody(resource.ops.create)) {
+        // Check if operation has multipart/form-data instead of application/json
+        // Note: requestBody might be a reference, so we check the type text for content type hints
+        const opProp = operationsIface.getProperty(resource.ops.create);
+        const typeText = opProp?.getTypeNode()?.getText() || "";
+        
+        // Try to detect content type from type text
+        // If requestBody is a reference, we'll default to application/json and let TypeScript error if wrong
+        // The user can manually fix if needed, or we could enhance this to resolve references
+        let contentType = "application/json";
+        if (typeText.includes('"multipart/form-data"') || typeText.includes("'multipart/form-data'")) {
+          contentType = "multipart/form-data";
+        }
+        // Note: We don't use heuristics for content type detection because:
+        // - createDocument uses multipart/form-data (file upload)
+        // - createDocumentSignature uses application/json (signature request, not file upload)
+        // TypeScript will error if we guess wrong, so defaulting to application/json is safer
+        
+        // Handle optional requestBody with NonNullable
+        lines.push(
+          `export type ${inputTypeName} = NonNullable<operations["${resource.ops.create}"]["requestBody"]>["content"]["${contentType}"];`
+        );
+        inputTypes.add(inputTypeName);
+      }
+    }
+
+    // Update input type
+    if (resource.ops.update) {
+      const inputTypeName = `Update${pascalCase(resource.name)}Input`;
+      if (!inputTypes.has(inputTypeName) && hasRequestBody(resource.ops.update)) {
+        // Check if operation has multipart/form-data instead of application/json
+        const opProp = operationsIface.getProperty(resource.ops.update);
+        const typeText = opProp?.getTypeNode()?.getText() || "";
+        const contentType = typeText.includes('"multipart/form-data"') ||
+          typeText.includes("'multipart/form-data'")
+          ? "multipart/form-data"
+          : "application/json";
+        
+        // Handle optional requestBody with NonNullable
+        lines.push(
+          `export type ${inputTypeName} = NonNullable<operations["${resource.ops.update}"]["requestBody"]>["content"]["${contentType}"];`
+        );
+        inputTypes.add(inputTypeName);
+      }
+    }
+  }
+
+  // Export operation parameter types (for list/query operations)
+  lines.push(
+    "",
+    "// ============================================================================",
+    "// Operation Parameter Types (Query Parameters)",
+    "// ============================================================================",
+    "// These types represent query parameters for list/search operations",
+    ""
+  );
+
+  const paramTypes = new Set<string>();
+  for (const resource of resources) {
+    // List params type
+    if (resource.ops.list) {
+      const paramsTypeName = `List${pascalCase(
+        pluralize(resource.name)
+      )}Params`;
+      if (!paramTypes.has(paramsTypeName)) {
+        lines.push(
+          `export type ${paramsTypeName} = operations["${resource.ops.list}"]["parameters"]["query"];`
+        );
+        paramTypes.add(paramsTypeName);
+      }
+    }
   }
 
   // Export operation response types

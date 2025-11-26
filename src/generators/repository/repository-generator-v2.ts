@@ -12,7 +12,8 @@
  */
 
 import path from "path";
-import { Generator, type GenerateResult } from "../../core/generator.js";
+import { Generator } from "../../core/generator.js";
+import type { GenerateResult } from "../../core/generator.js";
 import type { GenerationContext } from "../../core/context.js";
 import type { GeneratorType } from "../../core/config.js";
 import { extractOperations } from "../../utils/openapi.js";
@@ -34,12 +35,14 @@ import {
 } from "./crud-detector.js";
 import {
   buildRepositoryTypes,
-  validateEntityType,
+  validateEntityTypeWithReason,
   extractRequestBodyType,
 } from "./type-extractor.js";
 import {
   buildExtendsClause,
   buildTypeImports,
+  buildCreateMethod,
+  buildUpdateMethod,
   buildDeleteMethod,
   buildActionMethods,
   buildRepositoryInterface,
@@ -116,8 +119,12 @@ export class RepositoryGenerator extends Generator {
     const operations = extractOperations(context.spec);
     context.logger.info(`Found ${operations.length} operations`);
 
-    // Group operations by resource using modular component
-    const resourceGroups = groupOperationsByResource(operations);
+    // Group operations by resource using modular component (pass spec and logger for smart entity detection)
+    const resourceGroups = groupOperationsByResource(
+      operations,
+      context.spec,
+      context.logger
+    );
 
     // Enrich with request body types
     for (const [, ops] of resourceGroups) {
@@ -137,15 +144,33 @@ export class RepositoryGenerator extends Generator {
 
     await ensureDirectory(repoDir);
 
+    // Track which resources were actually generated
+    const generatedResources: string[] = [];
+    const skippedResources: Array<{
+      resource: string;
+      reason: string;
+      operations: string[];
+    }> = [];
+
     for (const [resource, ops] of resourceGroups) {
       try {
         // Validate entity type exists
-        if (
-          this.config.validateEntityTypes &&
-          !validateEntityType(context.spec, resource)
-        ) {
-          context.logger.debug(`Skipping ${resource} (no entity schema found)`);
-          continue;
+        if (this.config.validateEntityTypes) {
+          const validation = validateEntityTypeWithReason(
+            context.spec,
+            resource
+          );
+          if (!validation.valid) {
+            skippedResources.push({
+              resource,
+              reason: validation.reason || "Unknown validation failure",
+              operations: ops.map((o) => o.operationId),
+            });
+            context.logger.warn(
+              `Skipping ${resource} repository: ${validation.reason}`
+            );
+            continue;
+          }
         }
 
         const repoFile = await this.generateRepositoryFile(
@@ -155,6 +180,7 @@ export class RepositoryGenerator extends Generator {
           context
         );
         files.push(repoFile);
+        generatedResources.push(resource); // Track successful generation
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         warnings.push(`Failed to generate ${resource}: ${message}`);
@@ -162,15 +188,32 @@ export class RepositoryGenerator extends Generator {
       }
     }
 
-    // Generate index
+    // Generate index - only export repositories that were actually generated
     const indexFile = await this.generateIndexFile(
-      resourceGroups,
+      generatedResources,
       repoDir,
       context
     );
     files.push(indexFile);
 
-    return { files, warnings };
+    // Log skip summary if any resources were skipped
+    if (skippedResources.length > 0) {
+      context.logger.warn(
+        `Skipped ${skippedResources.length} resource(s) during repository generation`
+      );
+      skippedResources.forEach(({ resource, reason, operations }) => {
+        context.logger.debug(
+          `  - ${resource}: ${reason} (operations: ${operations.join(", ")})`
+        );
+      });
+    }
+
+    return {
+      files,
+      warnings,
+      skipped:
+        skippedResources.length > 0 ? { resources: skippedResources } : undefined,
+    };
   }
 
   /**
@@ -195,15 +238,19 @@ export class RepositoryGenerator extends Generator {
     // Build interface components
     const extendsClause = buildExtendsClause(crud, actions, types);
     const typeImports = buildTypeImports(crud, types);
+    const createMethod = buildCreateMethod(crud, entity, types);
+    const updateMethod = buildUpdateMethod(crud, entity, types);
     const deleteMethod = buildDeleteMethod(crud, entity);
     const actionMethods = buildActionMethods(actions, entity);
 
     // Build complete code
     const header = this.generateHeader(context, `Resource: ${entity}`);
-    const imports = buildImportsSection(typeImports);
+    const imports = buildImportsSection(typeImports, extendsClause);
     const interfaceCode = buildRepositoryInterface(
       repoName,
       extendsClause,
+      createMethod,
+      updateMethod,
       deleteMethod,
       actionMethods
     );
@@ -225,7 +272,7 @@ ${interfaceCode}`;
    * Generate index file
    */
   private async generateIndexFile(
-    resourceGroups: Map<string, ResourceOperation[]>,
+    generatedResources: string[],
     repoDir: string,
     context: GenerationContext
   ): Promise<string> {
@@ -233,7 +280,7 @@ ${interfaceCode}`;
 
     const header = this.generateHeader(context);
 
-    const exports = Array.from(resourceGroups.keys())
+    const exports = generatedResources
       .sort()
       .map((resource) => {
         const fileName = `${kebabCase(resource)}-repository.js`;

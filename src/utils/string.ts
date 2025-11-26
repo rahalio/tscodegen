@@ -2,6 +2,8 @@
  * String utility functions for code generation
  */
 
+import pluralizeLib from "pluralize";
+
 /**
  * Convert string to PascalCase
  */
@@ -48,47 +50,10 @@ export function constantCase(str: string): string {
 
 /**
  * Pluralize a word (simple English pluralization)
+ * Uses the industry-standard 'pluralize' npm package
  */
 export function pluralize(word: string): string {
-  // Edge cases that should not be pluralized
-  const singularEdgeCases = new Set([
-    "status",
-    "liveness",
-    "readiness",
-    "class",
-    "case",
-  ]);
-
-  if (singularEdgeCases.has(word.toLowerCase())) {
-    return word;
-  }
-
-  // Already plural
-  if (word.endsWith("s") && word.length > 2) {
-    return word;
-  }
-
-  // Words ending in 'y' → 'ies'
-  if (
-    word.endsWith("y") &&
-    !["ay", "ey", "iy", "oy", "uy"].some((v) => word.endsWith(v))
-  ) {
-    return word.slice(0, -1) + "ies";
-  }
-
-  // Words ending in s, x, z, ch, sh → add 'es'
-  if (
-    word.endsWith("s") ||
-    word.endsWith("x") ||
-    word.endsWith("z") ||
-    word.endsWith("ch") ||
-    word.endsWith("sh")
-  ) {
-    return word + "es";
-  }
-
-  // Default: add 's'
-  return word + "s";
+  return pluralizeLib.plural(word);
 }
 
 /**
@@ -154,24 +119,28 @@ export function uncapitalize(str: string): string {
  */
 export function extractResourceFromOperationId(
   operationId: string
-): { resource: string; verb: string } | null {
+): { resource: string; verb: string; originalResource: string } | null {
   const crudVerbs = ["list", "create", "get", "update", "delete", "patch"];
 
   for (const verb of crudVerbs) {
     if (operationId.startsWith(verb)) {
       const rawResource = operationId.slice(verb.length);
+      const originalResource = pascalCase(rawResource);
 
-      // For list/get operations, singularize if plural
-      if ((verb === "list" || verb === "get") && rawResource.endsWith("s")) {
+      // Singularize for LIST operations to group items under singular resource
+      // Example: listMarkets → Market (groups under /handlers/markets/)
+      if (verb === "list" && rawResource.endsWith("s")) {
         return {
           verb,
-          resource: pascalCase(singularize(rawResource)),
+          resource: pascalCase(singularize(rawResource)), // singular for grouping
+          originalResource, // original plural for filename
         };
       }
 
       return {
         verb,
-        resource: pascalCase(rawResource),
+        resource: originalResource,
+        originalResource,
       };
     }
   }
@@ -211,6 +180,58 @@ export function cleanPropertyName(raw: string): string {
  */
 export function isValidIdentifier(str: string): boolean {
   return /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(str);
+}
+
+/**
+ * Pluralize a resource name for directory naming
+ *
+ * Used by all generators (handlers, schemas, repositories) to ensure
+ * consistent directory naming across the codebase.
+ *
+ * Handles edge cases where words ending in 'y' become 'ies':
+ *   - "registry" → "registries"
+ *   - "shareholder-registry" → "shareholder-registries"
+ *
+ * Also handles status (already plural, no change):
+ *   - "status" → "status" (edge case, already plural)
+ *
+ * Examples:
+ *   - "market" → "markets"
+ *   - "status" → "status" (edge case)
+ *   - "registry" → "registries" (y → ies)
+ *   - "shareholder-registry" → "shareholder-registries" (compound words)
+ *   - "certificate" → "certificates"
+ *
+ * @param resourceName The singular resource name (may be hyphenated)
+ * @returns The pluralized resource name in kebab-case
+ */
+export function pluralizeResourceName(resourceName: string): string {
+  // Edge cases that are already plural or shouldn't pluralize
+  const pluralEdgeCases = new Set([
+    "status",
+    "liveness",
+    "readiness",
+    "class",
+    "case",
+  ]);
+
+  // Check if entire resource or last part (after hyphen) matches edge case
+  const lowerResource = resourceName.toLowerCase();
+  if (pluralEdgeCases.has(lowerResource)) {
+    return resourceName;
+  }
+
+  // For compound words (e.g., "shareholder-registry"), check the last part
+  const parts = lowerResource.split("-");
+  if (parts.length > 1) {
+    const lastPart = parts[parts.length - 1];
+    if (lastPart && pluralEdgeCases.has(lastPart)) {
+      return resourceName; // Don't pluralize if last part is edge case
+    }
+  }
+
+  // Use pluralize library for normal pluralization
+  return pluralize(resourceName);
 }
 
 /**

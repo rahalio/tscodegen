@@ -3,7 +3,7 @@
  */
 
 import type { OpenAPISpec, Operation, Schema } from "../../core/context.js";
-import { singularize } from "../../utils/string.js";
+import { singularize, pluralizeResourceName } from "../../utils/string.js";
 
 /**
  * Edge cases: words ending in 's' that should NEVER be singularized
@@ -125,8 +125,11 @@ function extractResourceFromOperationId(operationId: string): string | null {
   const verb = match[1].toLowerCase();
   let resource = match[2];
 
-  // For list operations, keep plural; for others, singularize
-  if (verb !== "list") {
+  // For list operations, ensure plural; for others, singularize
+  if (verb === "list") {
+    // LIST operations should use plural resource names
+    resource = pluralizeResourceName(resource);
+  } else {
     resource = singularizeResource(resource);
   }
 

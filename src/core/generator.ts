@@ -175,4 +175,21 @@ export abstract class Generator implements IGenerator {
 export interface GenerateResult {
   files: string[];
   warnings: string[];
+  skipped?: {
+    resources?: Array<{
+      resource: string;
+      reason: string;
+      operations: string[];
+    }>;
+    operations?: {
+      totalOperations: number;
+      skipped: {
+        noOperationId: number;
+        endsWithById: number;
+        verbExtractionFailed: number;
+        actionLikeResource: number;
+      };
+      groupedResources: number;
+    };
+  };
 }
