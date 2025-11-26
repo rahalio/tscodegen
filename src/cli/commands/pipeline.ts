@@ -47,8 +47,8 @@ export const pipelineCommand = new Command("pipeline")
           ? config.domains.filter((d) => d.enabled)
           : options.domains
               .split(",")
-              .map((name) => name.trim())
-              .map((name) => {
+              .map((name: string) => name.trim())
+              .map((name: string) => {
                 const domain = config.domains.find((d) => d.name === name);
                 if (!domain) {
                   throw new ConfigError(
@@ -57,7 +57,7 @@ export const pipelineCommand = new Command("pipeline")
                 }
                 return domain;
               })
-              .filter((d) => d.enabled);
+              .filter((d: any) => d.enabled);
 
       if (domainsToProcess.length === 0) {
         throw new ConfigError("No enabled domains found to process");

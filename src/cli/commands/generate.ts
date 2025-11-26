@@ -70,7 +70,7 @@ export const generateCommand = new Command("generate")
       logger.success(`Loaded spec: ${spec.info.title} v${spec.info.version}`);
 
       // Create context
-      const context = createContext(config, domain, logger, spec);
+      createContext(config, domain, logger, spec);
 
       // TODO: Instantiate and run generator based on type
       logger.info(`Generator type: ${options.type}`);

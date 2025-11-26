@@ -14,7 +14,7 @@ export async function loadSpec(filePath: string): Promise<OpenAPISpec> {
     const spec = await readJsonFile<OpenAPISpec>(filePath);
 
     // Basic validation
-    if (!spec.openapi && !spec.swagger) {
+    if (!spec.openapi && !(spec as any).swagger) {
       throw new SpecParseError(
         "Invalid OpenAPI spec: missing 'openapi' or 'swagger' field",
         filePath
