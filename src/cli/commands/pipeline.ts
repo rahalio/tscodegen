@@ -10,32 +10,7 @@ import { runPipeline, PipelineOptions } from "../../pipeline/index.js";
  * All available domains
  */
 const ALL_DOMAINS = [
-  "auth",
-  "blockchain",
-  "business-intelligence",
-  "compliance",
-  "custodian",
-  "e-documents",
-  "escrow",
-  "events",
-  "exchange",
-  "fees-billing",
-  "fiat-banking",
-  "gateway",
-  "governance",
-  "identity",
-  "market-oracles",
-  "marketplace",
-  "notifications",
-  "observability",
-  "pricing-refdata",
-  "primary-market",
-  "risk-limits",
-  "sandbox",
-  "settlements",
-  "tenancy-trust",
-  "transfer-agent",
-  "treasury",
+  "users",
 ];
 
 export const pipelineCommand = new Command("pipeline")
