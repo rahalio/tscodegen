@@ -1,0 +1,34 @@
+{
+  "projectName": "dummy-api-project",
+  "version": "1.0.0",
+  "paths": {
+    "projectRoot": ".",
+    "openApiDir": "./",
+    "bundledDir": "./.bundled",
+    "outputBaseDir": "./generated",
+    "handlerOutputDir": "./generated/handlers",
+    "repositoryOutputDir": "./generated/repositories",
+    "schemaOutputDir": "./generated/schemas",
+    "typesOutputDir": "./generated/types",
+    "validatorOutputDir": "./generated/validators",
+    "converterOutputDir": "./generated/converters"
+  },
+  "domains": [
+    {
+      "name": "users",
+      "enabled": true,
+      "specFile": "dummy-openapi.json",
+      "generators": {
+        "types": {
+          "enabled": true
+        },
+        "validators": {
+          "enabled": true
+        },
+        "repositories": {
+          "enabled": true
+        }
+      }
+    }
+  ]
+}

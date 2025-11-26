@@ -11,7 +11,11 @@ import { ConfigError } from "../../core/errors.js";
 export const pipelineCommand = new Command("pipeline")
   .description("Run full code generation pipeline")
   .option("-c, --config <path>", "Path to config file", "coregen.config.json")
-  .option("-d, --domains <domains>", "Comma-separated list of domains (or 'all')", "all")
+  .option(
+    "-d, --domains <domains>",
+    "Comma-separated list of domains (or 'all')",
+    "all"
+  )
   .option("--clean", "Clean output directories before generation", false)
   .option("--no-build", "Skip build validation step", false)
   .option("--log-level <level>", "Log level (debug, info, warn, error)", "info")
@@ -52,7 +56,9 @@ export const pipelineCommand = new Command("pipeline")
                 const domain = config.domains.find((d) => d.name === name);
                 if (!domain) {
                   throw new ConfigError(
-                    `Domain '${name}' not found in configuration. Available domains: ${config.domains.map((d) => d.name).join(", ")}`
+                    `Domain '${name}' not found in configuration. Available domains: ${config.domains
+                      .map((d) => d.name)
+                      .join(", ")}`
                   );
                 }
                 return domain;
@@ -68,7 +74,9 @@ export const pipelineCommand = new Command("pipeline")
       // TODO: Run pipeline for each domain
       for (const domain of domainsToProcess) {
         logger.step(`Processing domain: ${domain.name}`);
-        logger.warn("Pipeline implementation pending - this is a config-driven scaffold");
+        logger.warn(
+          "Pipeline implementation pending - this is a config-driven scaffold"
+        );
       }
 
       logger.success("Pipeline completed (scaffold)");

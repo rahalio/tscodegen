@@ -14,7 +14,11 @@ export const generateCommand = new Command("generate")
   .description("Generate code for a domain")
   .option("-c, --config <path>", "Path to config file", "coregen.config.json")
   .option("-d, --domain <name>", "Domain name to generate")
-  .option("-t, --type <type>", "Generator type (handler|repository|schema|types|validator|converter|all)", "all")
+  .option(
+    "-t, --type <type>",
+    "Generator type (handler|repository|schema|types|validator|converter|all)",
+    "all"
+  )
   .option("--clean", "Clean output directory before generation", false)
   .option("--log-level <level>", "Log level (debug, info, warn, error)", "info")
   .option("--verbose", "Verbose logging", false)
@@ -52,7 +56,9 @@ export const generateCommand = new Command("generate")
       const domain = config.domains.find((d) => d.name === domainName);
       if (!domain) {
         throw new ConfigError(
-          `Domain '${domainName}' not found in configuration. Available domains: ${config.domains.map((d) => d.name).join(", ")}`
+          `Domain '${domainName}' not found in configuration. Available domains: ${config.domains
+            .map((d) => d.name)
+            .join(", ")}`
         );
       }
 
@@ -74,7 +80,9 @@ export const generateCommand = new Command("generate")
 
       // TODO: Instantiate and run generator based on type
       logger.info(`Generator type: ${options.type}`);
-      logger.warn("Generator implementation pending - this is a config-driven scaffold");
+      logger.warn(
+        "Generator implementation pending - this is a config-driven scaffold"
+      );
 
       logger.success("Generation completed (scaffold)");
     } catch (error) {

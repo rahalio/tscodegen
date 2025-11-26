@@ -34,7 +34,9 @@ export async function loadSpec(filePath: string): Promise<OpenAPISpec> {
       throw error;
     }
     throw new SpecParseError(
-      `Failed to parse OpenAPI spec: ${error instanceof Error ? error.message : String(error)}`,
+      `Failed to parse OpenAPI spec: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
       filePath,
       error instanceof Error ? error : undefined
     );
