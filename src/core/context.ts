@@ -126,11 +126,6 @@ export function createContext(
   logger: Logger,
   spec?: OpenAPISpec
 ): GenerationContext {
-  // Resolve domain paths
-  const specPath = domain.specPath || "";
-  const bundledPath = domain.bundledPath || "";
-  const outputDir = domain.outputDir || "";
-
   return {
     config,
     domain,
@@ -139,8 +134,8 @@ export function createContext(
     metadata: {
       timestamp: new Date().toISOString(),
       version: config.version ?? "1.0.0",
-      sourcePath: bundledPath || specPath,
-      outputPath: outputDir,
+      sourcePath: domain.bundledPath,
+      outputPath: domain.outputDir,
     },
     state: new Map(),
   };

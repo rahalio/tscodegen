@@ -26,7 +26,7 @@ export class Logger {
   constructor(options: LoggerOptions) {
     this.level = options.level;
     this.verbose = options.verbose;
-    this.prefix = options.prefix ?? "[coregen-generic]";
+    this.prefix = options.prefix ?? "[coregen]";
   }
 
   /**

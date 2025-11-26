@@ -1,85 +1,100 @@
 /**
- * Pipeline command - runs full generation pipeline
+ * Pipeline command - runs full code generation pipeline
  */
 
 import { Command } from "commander";
-import path from "path";
-import { loadConfig } from "../../core/config.js";
 import { createLogger } from "../../core/logger.js";
-import { ConfigError } from "../../core/errors.js";
+import { runPipeline, PipelineOptions } from "../../pipeline/index.js";
+
+/**
+ * All available domains
+ */
+const ALL_DOMAINS = [
+  "auth",
+  "blockchain",
+  "business-intelligence",
+  "compliance",
+  "custodian",
+  "e-documents",
+  "escrow",
+  "events",
+  "exchange",
+  "fees-billing",
+  "fiat-banking",
+  "gateway",
+  "governance",
+  "identity",
+  "market-oracles",
+  "marketplace",
+  "notifications",
+  "observability",
+  "pricing-refdata",
+  "primary-market",
+  "risk-limits",
+  "sandbox",
+  "settlements",
+  "tenancy-trust",
+  "transfer-agent",
+  "treasury",
+];
 
 export const pipelineCommand = new Command("pipeline")
   .description("Run full code generation pipeline")
-  .option("-c, --config <path>", "Path to config file", "coregen.config.json")
-  .option(
-    "-d, --domains <domains>",
-    "Comma-separated list of domains (or 'all')",
-    "all"
-  )
-  .option("--clean", "Clean output directories before generation", false)
-  .option("--no-build", "Skip build validation step", false)
+  .option("-d, --domains <domains...>", "Domains to process (or 'all')", [
+    "all",
+  ])
+  .option("-c, --clean", "Clean output directories", false)
+  .option("--no-build", "Skip build validation", false)
+  .option("-v, --verbose", "Verbose output", false)
   .option("--log-level <level>", "Log level (debug, info, warn, error)", "info")
-  .option("--verbose", "Verbose logging", false)
+  .option("--rollback", "Rollback on first failure", false)
   .action(async (options) => {
     const logger = createLogger({
       level: options.logLevel,
       verbose: options.verbose,
     });
 
-    logger.header("CoreGen Generic - Pipeline");
+    logger.header("CoreGen - Pipeline Orchestrator");
 
     try {
-      // Load configuration
-      const configPath = path.isAbsolute(options.config)
-        ? options.config
-        : path.resolve(process.cwd(), options.config);
+      // Resolve domains
+      let domains: string[];
+      if (options.domains.includes("all") || options.domains[0] === "all") {
+        domains = ALL_DOMAINS;
+      } else {
+        domains = options.domains;
 
-      logger.info(`Loading configuration from: ${configPath}`);
-      const config = await loadConfig(configPath);
-
-      // Override log level if provided
-      if (options.logLevel) {
-        config.logLevel = options.logLevel;
-      }
-      if (options.verbose !== undefined) {
-        config.verbose = options.verbose;
-      }
-
-      // Determine domains to process
-      const domainsToProcess =
-        options.domains === "all"
-          ? config.domains.filter((d) => d.enabled)
-          : options.domains
-              .split(",")
-              .map((name: string) => name.trim())
-              .map((name: string) => {
-                const domain = config.domains.find((d) => d.name === name);
-                if (!domain) {
-                  throw new ConfigError(
-                    `Domain '${name}' not found in configuration. Available domains: ${config.domains
-                      .map((d) => d.name)
-                      .join(", ")}`
-                  );
-                }
-                return domain;
-              })
-              .filter((d: any) => d.enabled);
-
-      if (domainsToProcess.length === 0) {
-        throw new ConfigError("No enabled domains found to process");
-      }
-
-      logger.info(`Processing ${domainsToProcess.length} domain(s)`);
-
-      // TODO: Run pipeline for each domain
-      for (const domain of domainsToProcess) {
-        logger.step(`Processing domain: ${domain.name}`);
-        logger.warn(
-          "Pipeline implementation pending - this is a config-driven scaffold"
+        // Validate domains
+        const invalidDomains = domains.filter(
+          (d: string) => !ALL_DOMAINS.includes(d)
         );
+        if (invalidDomains.length > 0) {
+          logger.error(`Invalid domains: ${invalidDomains.join(", ")}`);
+          logger.info(`Valid domains: ${ALL_DOMAINS.join(", ")}`);
+          process.exit(1);
+        }
       }
 
-      logger.success("Pipeline completed (scaffold)");
+      const pipelineOptions: PipelineOptions = {
+        domains,
+        clean: options.clean,
+        noBuild: !options.build,
+        verbose: options.verbose,
+        logLevel: options.logLevel,
+        rollback: options.rollback,
+      };
+
+      // Run pipeline
+      const result = await runPipeline(pipelineOptions);
+
+      // Exit with appropriate code
+      if (result.success) {
+        logger.success("✅ Pipeline completed successfully");
+        process.exit(0);
+      } else {
+        logger.error("❌ Pipeline completed with errors");
+        process.exit(1);
+      }
     } catch (error) {
       logger.error("Pipeline failed", error);
       process.exit(1);

@@ -1,0 +1,56 @@
+{
+    "$schema": "./schema.json",
+    "paths": {
+        "openApiDir": "./openapi",
+        "bundledDir": "./openapi/.bundled",
+        "coreOutputDir": "./packages/core/src",
+        "domainOutputDir": "./packages/domain/src",
+        "adaptersOutputDir": "./packages/adapters/src",
+        "servicesOutputDir": "./services"
+    },
+    "domains": [
+        {
+            "name": "exchange",
+            "enabled": true
+        },
+        {
+            "name": "compliance",
+            "enabled": true
+        },
+        {
+            "name": "governance",
+            "enabled": true
+        }
+    ],
+    "generators": {
+        "handler": {
+            "enabled": true,
+            "includeJsDocs": true,
+            "namespaceExports": true
+        },
+        "repository": {
+            "enabled": true,
+            "validateEntityTypes": true
+        },
+        "schema": {
+            "enabled": true,
+            "includeValidation": true
+        },
+        "types": {
+            "enabled": true,
+            "filterSharedTypes": true
+        }
+    },
+    "build": {
+        "runAfterGenerate": true,
+        "packages": [
+            "@quub/core",
+            "@quub/domain",
+            "@quub/adapters"
+        ]
+    },
+    "git": {
+        "autoCommit": false,
+        "commitMessage": "chore: regenerate code"
+    }
+}

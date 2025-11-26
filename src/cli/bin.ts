@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * CoreGen Generic CLI entry point
+ * CoreGen CLI entry point
  */
 
 import { Command } from "commander";
@@ -11,8 +11,8 @@ import { pipelineCommand } from "./commands/pipeline.js";
 const program = new Command();
 
 program
-  .name("coregen-generic")
-  .description("Configurable OpenAPI code generation library")
+  .name("coregen")
+  .description("Production-grade OpenAPI code generation library")
   .version("1.0.0");
 
 // Add commands

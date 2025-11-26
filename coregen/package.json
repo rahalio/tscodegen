@@ -1,0 +1,68 @@
+{
+    "name": "@quub/coregen",
+    "version": "1.0.0",
+    "description": "Production-grade OpenAPI code generation library for TypeScript",
+    "type": "module",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+        ".": {
+            "import": "./dist/index.js",
+            "types": "./dist/index.d.ts"
+        },
+        "./cli": {
+            "import": "./dist/cli/index.js",
+            "types": "./dist/cli/index.d.ts"
+        },
+        "./generators": {
+            "import": "./dist/generators/index.js",
+            "types": "./dist/generators/index.d.ts"
+        },
+        "./utils": {
+            "import": "./dist/utils/index.js",
+            "types": "./dist/utils/index.d.ts"
+        }
+    },
+    "bin": {
+        "coregen": "./dist/cli/bin.js"
+    },
+    "scripts": {
+        "build": "tsc -p tsconfig.json",
+        "build:watch": "tsc -p tsconfig.json --watch",
+        "clean": "rm -rf dist",
+        "type-check": "tsc --noEmit",
+        "lint": "eslint src --ext .ts",
+        "test": "vitest",
+        "test:unit": "vitest run --reporter=verbose",
+        "test:watch": "vitest watch"
+    },
+    "keywords": [
+        "openapi",
+        "code-generation",
+        "typescript",
+        "api",
+        "codegen",
+        "generator"
+    ],
+    "author": "Quub",
+    "license": "MIT",
+    "dependencies": {
+        "zod": "^3.23.8",
+        "ts-morph": "^21.0.1",
+        "commander": "^12.0.0",
+        "chalk": "^5.3.0",
+        "ora": "^8.0.1",
+        "picocolors": "^1.0.0"
+    },
+    "devDependencies": {
+        "@types/node": "^20.11.0",
+        "typescript": "^5.3.3",
+        "vitest": "^1.2.0",
+        "eslint": "^8.56.0",
+        "@typescript-eslint/eslint-plugin": "^6.19.0",
+        "@typescript-eslint/parser": "^6.19.0"
+    },
+    "engines": {
+        "node": ">=18.0.0"
+    }
+}

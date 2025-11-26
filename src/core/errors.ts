@@ -88,3 +88,29 @@ export class PipelineError extends CoreGenError {
     this.name = "PipelineError";
   }
 }
+
+/**
+ * Type guard for CoreGenError
+ */
+export function isCoreGenError(error: unknown): error is CoreGenError {
+  return error instanceof CoreGenError;
+}
+
+/**
+ * Format error for display
+ */
+export function formatError(error: unknown): string {
+  if (error instanceof CoreGenError) {
+    let message = `${error.name}: ${error.message}`;
+    if (error.code) {
+      message = `[${error.code}] ${message}`;
+    }
+    return message;
+  }
+
+  if (error instanceof Error) {
+    return `Error: ${error.message}`;
+  }
+
+  return String(error);
+}
